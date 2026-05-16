@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#080808">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FRQNCY">
+<meta name="description" content="Create your future self and be guided by them every day.">
+<title>FRQNCY.</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#080808;--bg2:#0f0f0f;--bg3:#161616;--bg4:#1e1e1e;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);
+  --text:#f0ede8;--muted:rgba(240,237,232,0.45);--muted2:rgba(240,237,232,0.25);
+  --accent:#c8f060;--accent2:#a8d840;
+  --accent-dim:rgba(200,240,96,0.12);--accent-dim2:rgba(200,240,96,0.06);
+  --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;
+  --nav-h:64px;--safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--sans);}
+
+/* ── SCREENS ── */
+.screen{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  background:var(--bg);
+  opacity:0;pointer-events:none;
+  transition:opacity 0.25s ease,transform 0.25s ease;
+  transform:translateX(20px);
+}
+.screen.active{opacity:1;pointer-events:all;transform:translateX(0);}
+
+/* ── SCROLLABLE CONTENT AREA ── */
+.scroll-area{
+  flex:1;overflow-y:auto;overflow-x:hidden;
+  padding-bottom:calc(var(--nav-h) + var(--safe-bottom) + 1rem);
+  -webkit-overflow-scrolling:touch;
+}
+.scroll-area::-webkit-scrollbar{display:none;}
+
+/* ── TOP BAR ── */
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:1rem 1.25rem 0.75rem;
+  background:var(--bg);
+  flex-shrink:0;
+  position:sticky;top:0;z-index:10;
+  border-bottom:1px solid var(--border);
+}
+.top-bar-title{font-family:var(--mono);font-size:0.8rem;letter-spacing:0.15em;color:var(--accent);}
+.top-bar-action{font-family:var(--mono);font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);background:none;border:none;cursor:pointer;padding:0.35rem 0.7rem;border:1px solid var(--border);}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav-h) + var(--safe-bottom));
+  background:rgba(8,8,8,0.95);
+  backdrop-filter:blur(16px);
+  border-top:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-around;
+  padding-bottom:var(--safe-bottom);
+  z-index:100;
+}
+.nav-btn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:none;border:none;cursor:pointer;
+  padding:0.4rem 1rem;flex:1;
+  transition:opacity 0.15s;
+}
+.nav-btn svg{width:22px;height:22px;stroke:var(--muted);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:stroke 0.2s;}
+.nav-btn span{font-family:var(--mono);font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);transition:color 0.2s;}
+.nav-btn.active svg{stroke:var(--accent);}
+.nav-btn.active span{color:var(--accent);}
+
+/* ── ONBOARDING ── */
+#screen-onboard{justify-content:center;align-items:center;text-align:center;padding:2rem;}
+.onboard-logo{font-family:var(--mono);font-size:1rem;letter-spacing:0.2em;color:var(--accent);margin-bottom:3rem;}
+.onboard-orb{
+  width:140px;height:140px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,rgba(200,240,96,0.35),rgba(200,240,96,0.02) 70%);
+  border:1px solid rgba(200,240,96,0.25);
+  margin:0 auto 2.5rem;
+  position:relative;
+  animation:orbPulse 4s ease-in-out infinite;
+}
+.onboard-orb::before{content:'';position:absolute;inset:-16px;border-radius:50%;border:1px solid rgba(200,240,96,0.08);animation:orbPulse 4s ease-in-out infinite 0.7s;}
+.onboard-orb::after{content:'';position:absolute;inset:-36px;border-radius:50%;border:1px solid rgba(200,240,96,0.04);animation:orbPulse 4s ease-in-out infinite 1.4s;}
+.onboard-orb-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;}
+.onboard-orb-label span:first-child{font-family:var(--mono);font-size:0.55rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);}
+.onboard-orb-label span:last-child{font-size:1.1rem;font-weight:800;color:var(--accent);}
+.onboard-h1{font-size:1.75rem;font-weight:800;letter-spacing:-0.02em;line-height:1.1;margin-bottom:0.9rem;}
+.onboard-h1 em{font-style:normal;color:var(--accent);}
+.onboard-sub{font-size:0.9rem;color:var(--muted);line-height:1.7;max-width:280px;margin:0 auto 2.5rem;}
+.btn-full{
+  width:100%;font-family:var(--mono);font-size:0.8rem;letter-spacing:0.12em;
+  text-transform:uppercase;background:var(--accent);color:#080808;
+  border:none;padding:1rem;cursor:pointer;font-weight:700;
+  transition:background 0.2s,transform 0.1s;
+  display:block;
+}
+.btn-full:active{transform:scale(0.98);background:var(--accent2);}
+.btn-outline{
+  width:100%;font-family:var(--mono);font-size:0.75rem;letter-spacing:0.1em;
+  text-transform:uppercase;background:transparent;color:var(--muted);
+  border:1px solid var(--border2);padding:0.85rem;cursor:pointer;
+  transition:color 0.2s;margin-top:0.75rem;display:block;
+}
+.btn-outline:active{color:var(--text);}
+
+/* ── HOME ── */
+.home-greeting{padding:1.5rem 1.25rem 0;}
+.home-greeting .date{font-family:var(--mono);font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:0.4rem;}
+.home-greeting h1{font-size:1.5rem;font-weight:800;letter-spacing:-0.02em;}
+.home-greeting h1 em{font-style:normal;color:var(--accent);}
+
+.daily-card{
+  margin:1.25rem;
+  background:var(--bg3);border:1px solid rgba(200,240,96,0.2);
+  padding:1.25rem;position:relative;overflow:hidden;
+}
+.daily-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+}
+.daily-card-label{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:0.75rem;display:flex;align-items:center;gap:0.5rem;}
+.daily-card-label::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);animation:blink 2s ease-in-out infinite;}
+.daily-card p{font-size:0.92rem;line-height:1.7;color:var(--text);margin-bottom:1rem;}
+.daily-card-footer{display:flex;justify-content:space-between;align-items:center;}
+.daily-card-time{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.1em;color:var(--muted);}
+.reply-btn{font-family:var(--mono);font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(200,240,96,0.25);padding:0.35rem 0.75rem;cursor:pointer;}
+
+.section-head{
+  padding:1rem 1.25rem 0.6rem;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.section-head h2{font-size:0.75rem;font-family:var(--mono);letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);}
+.section-head a{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent);text-decoration:none;}
+
+.checkin-row{
+  display:flex;gap:0.75rem;padding:0 1.25rem 1.25rem;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.checkin-row::-webkit-scrollbar{display:none;}
+.checkin-chip{
+  flex-shrink:0;
+  padding:0.6rem 1rem;
+  background:var(--bg3);border:1px solid var(--border);
+  font-size:0.8rem;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;gap:0.3rem;
+  min-width:70px;transition:border-color 0.2s;
+}
+.checkin-chip.done{border-color:rgba(200,240,96,0.4);background:var(--accent-dim2);}
+.checkin-chip svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+.checkin-chip.done svg{stroke:var(--accent);}
+.checkin-chip span{font-family:var(--mono);font-size:0.55rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);}
+.checkin-chip.done span{color:var(--accent);}
+
+.streak-banner{
+  margin:0 1.25rem 1.25rem;
+  background:var(--bg3);border:1px solid var(--border);
+  padding:1rem 1.25rem;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.streak-left{display:flex;flex-direction:column;gap:0.2rem;}
+.streak-left span:first-child{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);}
+.streak-num{font-size:2rem;font-weight:800;color:var(--accent);letter-spacing:-0.03em;line-height:1;}
+.streak-right{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);text-align:right;line-height:1.6;}
+
+/* ── CHAT ── */
+.chat-messages-area{
+  flex:1;overflow-y:auto;padding:1rem 1rem 0;
+  display:flex;flex-direction:column;gap:1rem;
+  -webkit-overflow-scrolling:touch;
+}
+.chat-messages-area::-webkit-scrollbar{display:none;}
+
+.msg{display:flex;gap:0.6rem;align-items:flex-end;}
+.msg.user{flex-direction:row-reverse;}
+.msg-avatar{
+  width:28px;height:28px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:0.5rem;font-weight:700;
+}
+.msg-avatar.future{background:var(--accent-dim);color:var(--accent);border:1px solid rgba(200,240,96,0.3);}
+.msg-avatar.user-av{background:rgba(255,255,255,0.06);color:var(--muted);border:1px solid var(--border);}
+
+.bubble{
+  max-width:78%;padding:0.75rem 0.9rem;
+  font-size:0.88rem;line-height:1.65;
+}
+.bubble.future-bubble{
+  background:rgba(200,240,96,0.06);
+  border:1px solid rgba(200,240,96,0.15);
+  border-bottom-left-radius:0;
+  color:var(--text);
+}
+.bubble.user-bubble{
+  background:var(--bg3);
+  border:1px solid var(--border2);
+  border-bottom-right-radius:0;
+  color:var(--text);
+}
+.bubble-meta{font-family:var(--mono);font-size:0.55rem;letter-spacing:0.08em;color:var(--muted);margin-bottom:0.3rem;}
+
+.typing-bubble{display:flex;gap:4px;align-items:center;padding:0.75rem 1rem;background:rgba(200,240,96,0.06);border:1px solid rgba(200,240,96,0.15);}
+.tdot{width:5px;height:5px;border-radius:50%;background:var(--accent);opacity:0.5;animation:typingB 1.4s ease-in-out infinite;}
+.tdot:nth-child(2){animation-delay:0.2s;}
+.tdot:nth-child(3){animation-delay:0.4s;}
+
+.chat-input-bar{
+  display:flex;gap:0.6rem;
+  padding:0.75rem 1rem calc(0.75rem + var(--nav-h) + var(--safe-bottom));
+  background:var(--bg2);border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.chat-input{
+  flex:1;background:var(--bg3);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--sans);font-size:0.9rem;
+  padding:0.65rem 0.9rem;outline:none;resize:none;
+  line-height:1.5;
+}
+.chat-input::placeholder{color:var(--muted2);}
+.chat-send{
+  width:42px;height:42px;background:var(--accent);border:none;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background 0.2s,transform 0.1s;
+  align-self:flex-end;
+}
+.chat-send:active{transform:scale(0.93);background:var(--accent2);}
+.chat-send svg{width:16px;height:16px;stroke:#080808;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+
+/* ── JOURNAL ── */
+.journal-entry{
+  margin:0 1.25rem 1rem;
+  background:var(--bg3);border:1px solid var(--border);
+  padding:1.1rem;cursor:pointer;
+  transition:border-color 0.15s;
+  position:relative;
+}
+.journal-entry:active{border-color:var(--border2);}
+.journal-entry-date{font-family:var(--mono);font-size:0.6rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent);margin-bottom:0.4rem;}
+.journal-entry-preview{font-size:0.87rem;color:var(--muted);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.journal-entry-mood{position:absolute;top:1.1rem;right:1.1rem;font-size:0.75rem;}
+
+.journal-new-btn{
+  margin:1.25rem;font-family:var(--mono);font-size:0.75rem;
+  letter-spacing:0.12em;text-transform:uppercase;
+  background:var(--accent-dim);color:var(--accent);
+  border:1px solid rgba(200,240,96,0.25);padding:0.9rem;
+  cursor:pointer;width:calc(100% - 2.5rem);text-align:center;
+  transition:background 0.2s;
+}
+.journal-new-btn:active{background:rgba(200,240,96,0.2);}
+
+/* ── PROFILE ── */
+.profile-hero{
+  margin:1.25rem;background:var(--bg3);border:1px solid var(--border);
+  padding:1.5rem;text-align:center;position:relative;overflow:hidden;
+}
+.profile-orb{
+  width:80px;height:80px;border-radius:50%;
+  background:radial-gradient(circle at 38% 38%,rgba(200,240,96,0.35),rgba(200,240,96,0.02) 70%);
+  border:1px solid rgba(200,240,96,0.25);
+  margin:0 auto 1rem;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:0.55rem;letter-spacing:0.1em;
+  flex-direction:column;gap:2px;
+}
+.profile-orb span:first-child{color:var(--muted);font-size:0.5rem;}
+.profile-orb span:last-child{color:var(--accent);font-weight:700;font-size:0.8rem;}
+.profile-name{font-size:1.2rem;font-weight:800;letter-spacing:-0.01em;margin-bottom:0.25rem;}
+.profile-tag{font-family:var(--mono);font-size:0.62rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);}
+.profile-stats{display:flex;justify-content:space-around;margin-top:1.25rem;padding-top:1.25rem;border-top:1px solid var(--border);}
+.stat{display:flex;flex-direction:column;align-items:center;gap:0.2rem;}
+.stat-num{font-size:1.4rem;font-weight:800;color:var(--accent);letter-spacing:-0.02em;}
+.stat-label{font-family:var(--mono);font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);}
+
+.profile-section{margin:0 1.25rem 1.25rem;}
+.profile-section-title{font-family:var(--mono);font-size:0.62rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:0.75rem;}
+.profile-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0.85rem 0;border-bottom:1px solid var(--border);cursor:pointer;
+}
+.profile-row:last-child{border-bottom:none;}
+.profile-row-left{display:flex;align-items:center;gap:0.75rem;}
+.profile-row-left svg{width:18px;height:18px;stroke:var(--muted);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
+.profile-row-label{font-size:0.88rem;color:var(--text);}
+.profile-row-value{font-family:var(--mono);font-size:0.65rem;letter-spacing:0.08em;color:var(--muted);}
+.profile-row-arrow{font-size:0.7rem;color:var(--muted);}
+
+/* ── MODAL (New Journal Entry) ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  opacity:0;pointer-events:none;transition:opacity 0.25s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{
+  background:var(--bg2);border-top:1px solid var(--border2);
+  padding:1.25rem;
+  transform:translateY(100%);transition:transform 0.3s ease;
+  max-height:85vh;display:flex;flex-direction:column;
+  padding-bottom:calc(1.25rem + var(--safe-bottom));
+}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:36px;height:3px;background:var(--border2);border-radius:2px;margin:0 auto 1.25rem;}
+.modal-title{font-family:var(--mono);font-size:0.72rem;letter-spacing:0.15em;text-transform:uppercase;color:var(--accent);margin-bottom:1rem;}
+.mood-row{display:flex;gap:0.5rem;margin-bottom:1rem;flex-wrap:wrap;}
+.mood-chip{
+  font-size:0.85rem;padding:0.35rem 0.6rem;background:var(--bg3);
+  border:1px solid var(--border);cursor:pointer;transition:border-color 0.15s;
+}
+.mood-chip.selected{border-color:rgba(200,240,96,0.5);background:var(--accent-dim);}
+.journal-textarea{
+  flex:1;min-height:160px;background:var(--bg3);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--sans);font-size:0.9rem;
+  padding:0.9rem;resize:none;outline:none;line-height:1.7;
+  margin-bottom:1rem;
+}
+.journal-textarea::placeholder{color:var(--muted2);}
+.modal-actions{display:flex;gap:0.75rem;}
+.modal-cancel{flex:1;font-family:var(--mono);font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;background:transparent;color:var(--muted);border:1px solid var(--border);padding:0.8rem;cursor:pointer;}
+.modal-save{flex:2;font-family:var(--mono);font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;background:var(--accent);color:#080808;border:none;padding:0.8rem;cursor:pointer;font-weight:700;}
+
+/* ── ANIMATIONS ── */
+@keyframes orbPulse{0%,100%{opacity:.8;transform:scale(1);}50%{opacity:1;transform:scale(1.04);}}
+@keyframes blink{0%,100%{opacity:.5;}50%{opacity:1;}}
+@keyframes typingB{0%,80%,100%{transform:translateY(0);opacity:.5;}40%{transform:translateY(-5px);opacity:1;}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.fade-in{animation:fadeIn 0.4s ease forwards;}
+
+/* Divider */
+.divider{height:1px;background:var(--border);margin:0 1.25rem;}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════ ONBOARDING ═══ -->
+<div class="screen active" id="screen-onboard">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:2rem;">
+    <div class="onboard-logo">[FRQNCY.]</div>
+    <div class="onboard-orb">
+      <div class="onboard-orb-label">
+        <span>Future self</span>
+        <span>YOU+5Y</span>
+      </div>
+    </div>
+    <h1 class="onboard-h1">What if your <em>future self</em><br>guided you every day?</h1>
+    <p class="onboard-sub">Create the version of you who already has everything you want. Let them guide you until you become them.</p>
+    <button class="btn-full" onclick="goHome()">Create My Future Self →</button>
+    <button class="btn-outline" onclick="goHome()">I already have an account</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ HOME ═══ -->
+<div class="screen" id="screen-home">
+  <div class="top-bar">
+    <span class="top-bar-title">[FRQNCY.]</span>
+    <button class="top-bar-action" onclick="showScreen('screen-profile')">Profile</button>
+  </div>
+  <div class="scroll-area">
+    <div class="home-greeting">
+      <div class="date" id="home-date"></div>
+      <h1>Good morning,<br><em>Future You</em> is here.</h1>
+    </div>
+
+    <!-- Daily message -->
+    <div class="daily-card" style="margin-top:1.25rem;">
+      <div class="daily-card-label">Daily Message from Future You</div>
+      <p id="daily-msg">You've been telling yourself you need more time, more certainty, more permission. I'm writing to tell you: you have always had enough. The version of you reading this already knows what to do next. Trust that.</p>
+      <div class="daily-card-footer">
+        <span class="daily-card-time">Delivered 07:00</span>
+        <button class="reply-btn" onclick="showScreen('screen-chat')">Reply →</button>
+      </div>
+    </div>
+
+    <!-- Check-ins -->
+    <div class="section-head">
+      <h2>Today's Rituals</h2>
+      <a href="#">Edit</a>
+    </div>
+    <div class="checkin-row" id="checkin-row">
+      <div class="checkin-chip done" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+        <span>Morning</span>
+      </div>
+      <div class="checkin-chip" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>
+        <span>Journal</span>
+      </div>
+      <div class="checkin-chip" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>Meditate</span>
+      </div>
+      <div class="checkin-chip" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+        <span>Exercise</span>
+      </div>
+      <div class="checkin-chip done" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Intention</span>
+      </div>
+      <div class="checkin-chip" onclick="toggleChip(this)">
+        <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span>Read</span>
+      </div>
+    </div>
+
+    <!-- Streak -->
+    <div class="streak-banner">
+      <div class="streak-left">
+        <span>Current Streak</span>
+        <div class="streak-num">14</div>
+        <span style="font-family:var(--mono);font-size:0.58rem;letter-spacing:0.08em;color:var(--muted);margin-top:2px;">days on frequency</span>
+      </div>
+      <div class="streak-right">
+        <div style="color:var(--accent);font-size:1.1rem;font-weight:800;letter-spacing:-0.02em;">78%</div>
+        <div>alignment</div>
+        <div>this week</div>
+      </div>
+    </div>
+
+    <!-- Recent journal -->
+    <div class="section-head">
+      <h2>Recent Entries</h2>
+      <a href="#" onclick="showScreen('screen-journal');return false;">See all</a>
+    </div>
+    <div class="journal-entry" onclick="showScreen('screen-journal')">
+      <div class="journal-entry-date">Today · Morning</div>
+      <div class="journal-entry-preview">Woke up feeling clearer than I have in weeks. The conversation with future me yesterday shifted something. I keep thinking about what was said about permission...</div>
+      <div class="journal-entry-mood">🌱</div>
+    </div>
+    <div class="journal-entry" onclick="showScreen('screen-journal')">
+      <div class="journal-entry-date">Yesterday · Evening</div>
+      <div class="journal-entry-preview">Hard day. Didn't hit the goals I set but I showed up anyway. Future me reminded me that consistency trumps intensity every single time.</div>
+      <div class="journal-entry-mood">🔥</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ CHAT ═══ -->
+<div class="screen" id="screen-chat">
+  <div class="top-bar">
+    <span class="top-bar-title">Future You · 2029</span>
+    <span style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.1em;color:var(--accent);display:flex;align-items:center;gap:5px;">
+      <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block;animation:blink 2s infinite;"></span>Online
+    </span>
+  </div>
+  <div class="chat-messages-area" id="chat-messages">
+    <div class="msg fade-in">
+      <div class="msg-avatar future">YOU</div>
+      <div>
+        <div class="bubble future-bubble">
+          <div class="bubble-meta">Future You · 07:00</div>
+          You've been telling yourself you need more time, more certainty, more permission. I'm writing to tell you: you have always had enough. The version of you reading this already knows what to do next. Trust that.
+        </div>
+      </div>
+    </div>
+    <div class="msg fade-in" style="animation-delay:0.15s">
+      <div class="msg-avatar future">YOU</div>
+      <div>
+        <div class="bubble future-bubble">
+          <div class="bubble-meta">Future You · 07:01</div>
+          What's one thing you've been avoiding that your gut already knows the answer to?
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="chat-input-bar">
+    <textarea class="chat-input" id="chat-input" rows="1" placeholder="Message your future self…" oninput="autoResize(this)" onkeydown="handleKey(event)"></textarea>
+    <button class="chat-send" onclick="sendMessage()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ JOURNAL ═══ -->
+<div class="screen" id="screen-journal">
+  <div class="top-bar">
+    <span class="top-bar-title">Frequency Journal</span>
+    <button class="top-bar-action" onclick="openJournal()">+ New</button>
+  </div>
+  <div class="scroll-area">
+    <button class="journal-new-btn" onclick="openJournal()">+ Write Today's Entry</button>
+    <div class="section-head"><h2>This Week</h2></div>
+    <div id="journal-list">
+      <div class="journal-entry">
+        <div class="journal-entry-date">Today · Morning</div>
+        <div class="journal-entry-preview">Woke up feeling clearer than I have in weeks. The conversation with future me yesterday shifted something. I keep thinking about what was said about permission...</div>
+        <div class="journal-entry-mood">🌱</div>
+      </div>
+      <div class="journal-entry">
+        <div class="journal-entry-date">Yesterday · Evening</div>
+        <div class="journal-entry-preview">Hard day. Didn't hit the goals I set but I showed up anyway. Future me reminded me that consistency trumps intensity every single time.</div>
+        <div class="journal-entry-mood">🔥</div>
+      </div>
+      <div class="journal-entry">
+        <div class="journal-entry-date">2 days ago · Morning</div>
+        <div class="journal-entry-preview">Something is shifting. I can feel the gap between who I am now and who I'm becoming starting to close. Not sure I can explain it yet but it's real.</div>
+        <div class="journal-entry-mood">✨</div>
+      </div>
+      <div class="journal-entry">
+        <div class="journal-entry-date">3 days ago · Evening</div>
+        <div class="journal-entry-preview">Resistance was high today. Skipped the morning routine. But I still opened the app and read the message. That counts for something.</div>
+        <div class="journal-entry-mood">🌙</div>
+      </div>
+    </div>
+    <div class="section-head" style="margin-top:0.5rem;"><h2>Earlier</h2></div>
+    <div class="journal-entry">
+      <div class="journal-entry-date">Last week · Morning</div>
+      <div class="journal-entry-preview">First week using FRQNCY. Still unsure. But the morning message hit different today — it was like being seen by someone who knows me better than I know myself.</div>
+      <div class="journal-entry-mood">💭</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ PROFILE ═══ -->
+<div class="screen" id="screen-profile">
+  <div class="top-bar">
+    <span class="top-bar-title">Profile</span>
+    <button class="top-bar-action">Settings</button>
+  </div>
+  <div class="scroll-area">
+    <div class="profile-hero">
+      <div class="profile-orb">
+        <span>Future self</span>
+        <span>YOU+5Y</span>
+      </div>
+      <div class="profile-name">Alex — 2029</div>
+      <div class="profile-tag">On frequency since May 2026</div>
+      <div class="profile-stats">
+        <div class="stat">
+          <div class="stat-num">14</div>
+          <div class="stat-label">Day streak</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">47</div>
+          <div class="stat-label">Entries</div>
+        </div>
+        <div class="stat">
+          <div class="stat-num">78%</div>
+          <div class="stat-label">Alignment</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile-section">
+      <div class="profile-section-title">My Future Self</div>
+      <div class="profile-row" onclick="">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+          <span class="profile-row-label">Future Self Profile</span>
+        </div>
+        <span class="profile-row-arrow">›</span>
+      </div>
+      <div class="profile-row" onclick="">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          <span class="profile-row-label">Edit Vision &amp; Values</span>
+        </div>
+        <span class="profile-row-arrow">›</span>
+      </div>
+      <div class="profile-row" onclick="">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          <span class="profile-row-label">Frequency Tracking</span>
+        </div>
+        <span class="profile-row-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="profile-section" style="margin-top:1.25rem;">
+      <div class="profile-section-title">Subscription</div>
+      <div class="profile-row" onclick="">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span class="profile-row-label">Current Plan</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.5rem;">
+          <span style="font-family:var(--mono);font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;background:var(--accent-dim);color:var(--accent);border:1px solid rgba(200,240,96,0.3);padding:0.2rem 0.5rem;">Core</span>
+          <span class="profile-row-arrow">›</span>
+        </div>
+      </div>
+      <div class="profile-row" onclick="">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+          <span class="profile-row-label">Billing</span>
+        </div>
+        <span class="profile-row-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="profile-section" style="margin-top:1.25rem;">
+      <div class="profile-section-title">App</div>
+      <div class="profile-row">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3M10 1v3M14 1v3"/></svg>
+          <span class="profile-row-label">Morning Message Time</span>
+        </div>
+        <span class="profile-row-value">07:00</span>
+      </div>
+      <div class="profile-row">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <span class="profile-row-label">Notifications</span>
+        </div>
+        <span class="profile-row-value">On</span>
+      </div>
+      <div class="profile-row">
+        <div class="profile-row-left">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="profile-row-label">Privacy &amp; Data</span>
+        </div>
+        <span class="profile-row-arrow">›</span>
+      </div>
+    </div>
+
+    <div style="padding:1.25rem;">
+      <button class="btn-outline" style="color:rgba(255,80,80,0.6);border-color:rgba(255,80,80,0.2);">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════ BOTTOM NAV ═══ -->
+<nav class="bottom-nav" id="bottom-nav" style="display:none;">
+  <button class="nav-btn active" id="nav-home" onclick="showScreen('screen-home');setNav('nav-home')">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Today</span>
+  </button>
+  <button class="nav-btn" id="nav-chat" onclick="showScreen('screen-chat');setNav('nav-chat')">
+    <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>Chat</span>
+  </button>
+  <button class="nav-btn" id="nav-journal" onclick="showScreen('screen-journal');setNav('nav-journal')">
+    <svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    <span>Journal</span>
+  </button>
+  <button class="nav-btn" id="nav-profile" onclick="showScreen('screen-profile');setNav('nav-profile')">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+    <span>Profile</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════ JOURNAL MODAL ═══ -->
+<div class="modal-overlay" id="journal-modal" onclick="closeJournalIfBg(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Journal Entry</div>
+    <div class="mood-row" id="mood-row">
+      <div class="mood-chip selected" onclick="selectMood(this)">🌱 Growing</div>
+      <div class="mood-chip" onclick="selectMood(this)">🔥 Fired up</div>
+      <div class="mood-chip" onclick="selectMood(this)">✨ Aligned</div>
+      <div class="mood-chip" onclick="selectMood(this)">🌙 Tired</div>
+      <div class="mood-chip" onclick="selectMood(this)">💭 Reflective</div>
+      <div class="mood-chip" onclick="selectMood(this)">⚡ Energised</div>
+    </div>
+    <textarea class="journal-textarea" id="journal-textarea" placeholder="What's on your mind? Your future self is listening…"></textarea>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeJournal()">Cancel</button>
+      <button class="modal-save" onclick="saveJournal()">Save Entry →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──
+let currentScreen = 'screen-onboard';
+const FUTURE_REPLIES = [
+  "I hear you. Remember — doubt is just the gap between where you are and where you're going. Every time you've felt this way before, you've made it through.",
+  "That question you're sitting with? You already know the answer. You're just waiting for permission. Here it is.",
+  "The version of you who has everything you want didn't get there by waiting for certainty. They moved while uncertain. Do that.",
+  "You're not behind. You're exactly on time. The timeline you're comparing yourself to doesn't exist.",
+  "What you're feeling right now is the resistance that precedes every breakthrough you've ever had. Stay with it.",
+  "Progress isn't always visible. Some of the most important work happens in the quiet — the shifts in how you see yourself. That's happening.",
+  "I remember this moment. Keep going.",
+  "Trust the version of you who made that decision. They knew what they were doing. You know what you're doing."
+];
+
+// ── Navigation ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  currentScreen = id;
+}
+
+function goHome() {
+  showScreen('screen-home');
+  document.getElementById('bottom-nav').style.display = 'flex';
+  setNav('nav-home');
+  setDate();
+}
+
+function setNav(activeId) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(activeId).classList.add('active');
+}
+
+function setDate() {
+  const d = new Date();
+  const opts = {weekday:'long',month:'long',day:'numeric'};
+  document.getElementById('home-date').textContent = d.toLocaleDateString('en-GB', opts);
+}
+
+// ── Rituals ──
+function toggleChip(el) {
+  el.classList.toggle('done');
+}
+
+// ── Chat ──
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+
+  const area = document.getElementById('chat-messages');
+
+  // User bubble
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg fade-in';
+  userMsg.style.flexDirection = 'row-reverse';
+  userMsg.innerHTML = `
+    <div class="msg-avatar user-av">ME</div>
+    <div><div class="bubble user-bubble">
+      <div class="bubble-meta" style="text-align:right;">You · now</div>
+      ${escHtml(text)}
+    </div></div>`;
+  area.appendChild(userMsg);
+
+  input.value = '';
+  input.style.height = 'auto';
+  area.scrollTop = area.scrollHeight;
+
+  // Typing indicator
+  setTimeout(() => {
+    const typing = document.createElement('div');
+    typing.className = 'msg fade-in';
+    typing.id = 'typing-indicator';
+    typing.innerHTML = `
+      <div class="msg-avatar future">YOU</div>
+      <div><div class="typing-bubble">
+        <div class="tdot"></div><div class="tdot"></div><div class="tdot"></div>
+      </div></div>`;
+    area.appendChild(typing);
+    area.scrollTop = area.scrollHeight;
+
+    // Future reply
+    setTimeout(() => {
+      const t = document.getElementById('typing-indicator');
+      if (t) t.remove();
+      const reply = FUTURE_REPLIES[Math.floor(Math.random() * FUTURE_REPLIES.length)];
+      const futureMsg = document.createElement('div');
+      futureMsg.className = 'msg fade-in';
+      futureMsg.innerHTML = `
+        <div class="msg-avatar future">YOU</div>
+        <div><div class="bubble future-bubble">
+          <div class="bubble-meta">Future You · just now</div>
+          ${reply}
+        </div></div>`;
+      area.appendChild(futureMsg);
+      area.scrollTop = area.scrollHeight;
+    }, 1800 + Math.random() * 1200);
+  }, 400);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Journal ──
+function openJournal() {
+  document.getElementById('journal-modal').classList.add('open');
+  setTimeout(() => document.getElementById('journal-textarea').focus(), 350);
+}
+function closeJournal() {
+  document.getElementById('journal-modal').classList.remove('open');
+}
+function closeJournalIfBg(e) {
+  if (e.target === document.getElementById('journal-modal')) closeJournal();
+}
+function selectMood(el) {
+  document.querySelectorAll('.mood-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function saveJournal() {
+  const text = document.getElementById('journal-textarea').value.trim();
+  if (!text) { closeJournal(); return; }
+  const mood = document.querySelector('.mood-chip.selected');
+  const moodEmoji = mood ? mood.textContent.split(' ')[0] : '✍️';
+  const list = document.getElementById('journal-list');
+  const entry = document.createElement('div');
+  entry.className = 'journal-entry fade-in';
+  entry.innerHTML = `
+    <div class="journal-entry-date">Today · ${new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}</div>
+    <div class="journal-entry-preview">${escHtml(text)}</div>
+    <div class="journal-entry-mood">${moodEmoji}</div>`;
+  list.insertBefore(entry, list.firstChild);
+  document.getElementById('journal-textarea').value = '';
+  closeJournal();
+}
+
+// ── Service Worker ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "FRQNCY — Your Future Self",
+  "short_name": "FRQNCY",
+  "description": "Create your future self and be guided by them every day until you become them.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "categories": ["lifestyle", "productivity"],
+  "screenshots": []
+}
